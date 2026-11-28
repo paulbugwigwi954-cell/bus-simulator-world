@@ -4,6 +4,9 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a0e14"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Safari"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Safari ya Mkoani: Afrika Mashariki</title>
 <style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+canvas{touch-action:none}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--p:rgba(10,14,20,.72);--t:#fff;--a:#f5c518}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,sans-serif;color:var(--t)}
@@ -18,6 +21,7 @@ canvas{display:block;width:100%;height:100%}
 #pad{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 10px;pointer-events:none}
 #pad div{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:230px}
 #pad button{width:64px;height:64px;border-radius:50%;border:2px solid #fff6;background:var(--p);color:#fff;font-size:13px;touch-action:none}
+#bsh{position:fixed;left:calc(65% + 10px);top:calc(8px + env(safe-area-inset-top,0px));width:38px;height:38px;border-radius:50%;border:2px solid #fff6;background:var(--p);color:#fff;font-size:17px;z-index:3;touch-action:none}
 #pad>div:last-child{margin-left:auto}
 @media (max-height:430px){#pad button{width:54px;height:54px;font-size:12px}#pad div{max-width:190px}#tb button{width:38px;height:38px;font-size:16px}#sw,#sw svg{width:120px!important;height:120px!important}}
 #ov{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:1}
@@ -30,13 +34,15 @@ canvas{display:block;width:100%;height:100%}
 <div class="h" id="bar"><span id="nx"></span><div id="pb"><div id="pf"></div></div></div>
 <div class="h" id="msg"></div>
 <div id="tb"><button id="bst" title="Usukani">⚙</button><button id="bmu" title="Muziki">♪</button><button id="bmp" title="Ramani">🗺</button></div>
+<button id="bsh" title="Piga picha">📷</button>
 <div id="pad"><div id="lpad"><button data-k="L">◀</button><button data-k="R">▶</button></div><div><button data-k="V">Gia R/D</button><button data-k="C">Kamera</button><button data-k="E">Mlango</button><button data-k="B">Break</button><button data-k="G">Gesi</button></div></div>
 <div id="ov"><div><h1>Safari ya Mkoani</h1><p id="ri"></p><p><button class="s" id="mpb">Chagua njia kwenye ramani</button></p><p><select id="sb" style="padding:9px;border-radius:8px"></select></p>
 <p>Endesha kushoto, ndani au nje ya barabara: usukani uko huru. Simamisha basi stendi au kwa abiria wanaopunga barabarani, kisha bonyeza <b>E</b> (Mlango). Barabara zina milima, mabonde, na sehemu za vumbi vijijini. Simama kwenye taa nyekundu, kwenye mipaka (ukaguzi wa hati), na kwenye feri (E ukiwa juu ya feri). Karibu na stendi kuna sehemu ya kuosha gari (E ukiwa ndani yake).</p>
-<p>W/↑ gesi · S/↓ break · A D / ← → usukani · R kurudi/mbele · I/K gia juu/chini · N Auto/Semi/Manual · Z/X indicator · F hazards · Y sauti ya injini · E mlango · H honi · T tiketi · C kamera · O usukani/kuinamisha · U muziki · P ramani · M sauti</p>
+<p>W/↑ gesi · S/↓ break · A D / ← → usukani · R kurudi/mbele · I/K gia juu/chini · N Auto/Semi/Manual · Z/X indicator · F hazards · Y sauti ya injini · V picha · E mlango · H honi · T tiketi · C kamera · O usukani/kuinamisha · U muziki · P ramani · M sauti</p>
 <input id="nm" maxlength="20" placeholder="Jina lako" style="padding:11px;border-radius:8px;border:0;margin-right:6px"><button id="go">Anza Safari</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="./cloud.js"></script>
 <script src="./data.js"></script>
 <script src="./world.js"></script>
 <script src="./vehicles.js"></script>
@@ -53,6 +59,7 @@ canvas{display:block;width:100%;height:100%}
 <script src="./pwa.js"></script>
 <script>
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+['contextmenu','selectstart','dragstart'].forEach(v=>document.addEventListener(v,e=>{const t=e.target&&e.target.tagName;if(t!='INPUT'&&t!='TEXTAREA'&&t!='SELECT')e.preventDefault()}));
 const LEG={dodoma:['dar','dodoma'],mombasa:['nairobi','mombasa'],mbale:['kampala','mbale'],namanga:['arusha','nairobi']};
 let pr=[Q.get('from'),Q.get('to')];if(!(pr[0]&&pr[1]&&WORLD.N[pr[0]]&&WORLD.N[pr[1]]&&pr[0]!=pr[1]))pr=LEG[Q.get('r')]||['dar','dodoma'];
 const RT=WORLD.route(pr[0],pr[1])||WORLD.route('dar','dodoma'),KMT=RT.km,L=KMT*20+200;
@@ -114,10 +121,11 @@ S.y=GY(S.x,S.z);
 const PAVED={grip:1,drag:0,rough:0,kind:0};
 const env={get BS(){return BS},H:GY,cx,surface:(s,d)=>{if(ferryY(S.x,S.z)!==null)return PAVED;if(STN.paved(s,d))return PAVED;const ad=Math.abs(d),dr=TERR.dirt(s);if(!dr&&ad<6.3)return PAVED;if(dr&&ad<4.6)return{grip:.78,drag:.06,rough:.5,kind:1};if(ad<12)return{grip:.7,drag:.2,rough:.7,kind:2};return{grip:.55,drag:.4,rough:1,kind:2}}};
 const kmap={KeyW:'G',ArrowUp:'G',KeyS:'B',ArrowDown:'B',KeyA:'L',ArrowLeft:'L',KeyD:'R',ArrowRight:'R',Space:'B'};
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;if(kmap[e.code])K[kmap[e.code]]=1;if(e.code=='KeyE')doors();DRIVE.key(e.code);if(e.code=='KeyH')horn();if(e.code=='KeyC')camNext();if(e.code=='KeyR')togRev();if(e.code=='KeyM')muted=!muted;if(e.code=='KeyT')TK.toggle();if(e.code=='KeyO')STEER.toggle();if(e.code=='KeyU')MUSIC.toggle();if(e.code=='KeyP')MAP.open()});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;if(kmap[e.code])K[kmap[e.code]]=1;if(e.code=='KeyE')doors();DRIVE.key(e.code);if(e.code=='KeyH')horn();if(e.code=='KeyC')camNext();if(e.code=='KeyR')togRev();if(e.code=='KeyM')muted=!muted;if(e.code=='KeyT')TK.toggle();if(e.code=='KeyO')STEER.toggle();if(e.code=='KeyU')MUSIC.toggle();if(e.code=='KeyP')MAP.open();if(e.code=='KeyV')snap()});
 addEventListener('keyup',e=>{if(kmap[e.code])K[kmap[e.code]]=0});
-document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();k=='E'?doors():k=='C'?camNext():k=='V'?togRev():K[k]=1});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>K[k]=0))});
-$('bst').onclick=()=>STEER.toggle();$('bmu').onclick=()=>MUSIC.toggle();$('bmp').onclick=()=>MAP.open();$('mpb').onclick=()=>MAP.open();
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}k=='E'?doors():k=='C'?camNext():k=='V'?togRev():K[k]=1});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>K[k]=0))});
+function snap(){R.render(scene,cam);CLD.shot($('c'))}
+$('bsh').onclick=snap;$('bst').onclick=()=>STEER.toggle();$('bmu').onclick=()=>MUSIC.toggle();$('bmp').onclick=()=>MAP.open();$('mpb').onclick=()=>MAP.open();
 let AC,muted=false;
 function audioInit(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();DRIVE.audioInit(AC)}catch(e){}}
 function updEngine(dt,thr,on){window.DMUTE=muted;DRIVE.audio(AC,dt,thr,on&&!muted,S,BS)}
@@ -145,7 +153,7 @@ const g=TERR.people.find(q=>!q.taken&&Math.abs(q.s-S.s)<14&&S.d<-3&&S.d>-16);
 if(g){const k=Math.min(g.n,BS.pax-S.pax.length);if(k<=0)return say('Basi limejaa!');g.taken=true;g.parent.remove(g.g);const nx=STOPS.findIndex(p=>p.s>g.s);if(nx<0)return say('Hakuna abiria wanaoenda mbele.');
 let inc2=0;for(let j=0;j<k;j++){const q=mkP(KM(g.s),nx+Math.floor(Math.random()*(STOPS.length-nx)));S.pax.push(q);inc2+=q.fare}S.money+=inc2;say('Abiria '+k+' wamepanda njiani · tiketi +'+fmt(inc2)+' '+RT.cur);return}
 say('Hakuna kituo, sehemu ya kuosha wala abiria hapa.')}
-function finish(){S.done=true;const st=Math.max(1,5-S.crashes*.5-S.off/25-S.dmg/40-(100-S.sat)/30);$('ov').style.display='flex';$('ov').innerHTML='<div><h1>Umefika '+STOPS[STOPS.length-1].n+'!</h1><p>Mapato halisi: <b>'+fmt(S.money)+' '+RT.cur+'</b></p><p>Muda wa safari: '+Math.floor(S.t/60)+'m '+Math.floor(S.t%60)+'s · Ajali: '+S.crashes+' · Hali ya basi: '+Math.round(100-S.dmg)+'%</p><p>Furaha ya abiria: '+Math.round(S.sat)+'% · Ukadiriaji: <b>'+'★'.repeat(Math.round(st))+'☆'.repeat(5-Math.round(st))+'</b></p><div id="lb"></div><button onclick="location.reload()">Safari Mpya</button></div>';{const fn=window.careerFinish||window.submitScore;fn&&fn({route:RT.id,rname:RT.name,cur:RT.cur,km:RT.km,money:Math.round(S.money),crashes:S.crashes,secs:Math.floor(S.t),stars:Math.round(st),dmg:Math.round(S.dmg)})}}
+function finish(){S.done=true;const st=Math.max(1,5-S.crashes*.5-S.off/25-S.dmg/40-(100-S.sat)/30);$('ov').style.display='flex';$('ov').innerHTML='<div><h1>Umefika '+STOPS[STOPS.length-1].n+'!</h1><p>Mapato halisi: <b>'+fmt(S.money)+' '+RT.cur+'</b></p><p>Muda wa safari: '+Math.floor(S.t/60)+'m '+Math.floor(S.t%60)+'s · Ajali: '+S.crashes+' · Hali ya basi: '+Math.round(100-S.dmg)+'%</p><p>Furaha ya abiria: '+Math.round(S.sat)+'% · Ukadiriaji: <b>'+'★'.repeat(Math.round(st))+'☆'.repeat(5-Math.round(st))+'</b></p><div id="lb"></div><button class="s" onclick="snap()">📷 Picha</button> <button onclick="location.reload()">Safari Mpya</button></div>';{const fn=window.careerFinish||window.submitScore;fn&&fn({route:RT.id,rname:RT.name,cur:RT.cur,km:RT.km,money:Math.round(S.money),crashes:S.crashes,secs:Math.floor(S.t),stars:Math.round(st),dmg:Math.round(S.dmg)})}}
 {const sb=$('sb'),nm=$('nm');for(const k in BUSES)sb.add(new Option(BUSES[k].name,k,0,BUSES[k]===BS));
 try{nm.value=localStorage.getItem('nm')||''}catch(e){}
 sb.onchange=()=>{try{localStorage.setItem('nm',nm.value)}catch(e){}location.search='?from='+pr[0]+'&to='+pr[1]+'&b='+sb.value};$('ri').textContent=RT.name+' · km '+KMT+' · '+RT.countries.join(', ')+' · '+BS.name}
