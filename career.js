@@ -3,7 +3,7 @@ const G = window.GAME, BUSES = G.BUSES;
 const $ = s => document.querySelector(s), fmt = n => Math.round(n).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hx = n => '#' + n.toString(16).padStart(6, '0'), num = h => parseInt(h.slice(1), 16);
-const TR = { 'not enough cash': 'Pesa hazitoshi.', 'garage full': 'Garage imejaa (mabasi 8).', 'loan limit': 'Umefikia kikomo cha mkopo.', 'too fast': 'Subiri dakika moja kati ya safari.', 'bus not found': 'Basi halijapatikana.', 'bad livery': 'Rangi au jina si sahihi (herufi na namba, hadi 16).', 'bad amount': 'Kiasi si sahihi.' };
+const TR = { 'not enough cash': 'Pesa hazitoshi.', 'garage full': 'Garage imejaa (mabasi 8).', 'loan limit': 'Umefikia kikomo cha mkopo.', 'too fast': 'Subiri dakika moja kati ya safari.', 'bus not found': 'Basi halijapatikana.', 'bad livery': 'Rangi au jina si sahihi (herufi na namba, hadi 16).', 'bad amount': 'Kiasi si sahihi.', 'already owned': 'Tayari unamiliki basi hili.' };
 const tr = m => TR[m] || m;
 let profile, garage = [], sel = null, trip = null, editing = null;
 const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
@@ -35,7 +35,7 @@ function home(t) {
 function garageView(t) {
   const rows = garage.map(b => { const m = BUSES[b.model], l = lvOf(b), cost = (100 - b.condition) * 30000;
     return '<div class="row"><span><b>' + esc(m.name) + '</b> · ' + esc(l.brand) + '<br>Hali ' + b.condition + '%' + (b.id === sel ? ' · imechaguliwa' : '') + '</span><span class="bt">' + (b.id === sel ? '' : '<button class="s" data-a="sel" data-i="' + b.id + '">Chagua</button>') + (b.condition < 100 ? '<button class="s" data-a="rep" data-i="' + b.id + '">Rekebisha ' + fmt(cost) + '</button>' : '') + '<button class="s" data-a="liv" data-i="' + b.id + '">Rangi</button></span></div>' }).join('');
-  const shop = Object.keys(BUSES).map(k => '<div class="row"><span><b>' + esc(BUSES[k].name) + '</b><br>TZS ' + fmt(BUSES[k].price) + '</span><button data-a="buy" data-i="' + k + '">Nunua</button></div>').join('');
+  const shop = Object.keys(BUSES).map(k => { const own = garage.some(b => b.model === k); return '<div class="row"><span><b>' + esc(BUSES[k].name) + '</b><br>TZS ' + fmt(BUSES[k].price) + '</span>' + (own ? '<b style="color:#7CFC00">Unamiliki ✓</b>' : '<button data-a="buy" data-i="' + k + '">Nunua</button>') + '</div>' }).join('');
   cm.innerHTML = '<div class="box"><h2>Garage</h2><p>Pesa: <b>TZS ' + fmt(profile.cash) + '</b></p>' + rows + '<h2 style="margin-top:12px">Duka la mabasi</h2>' + shop + '<p class="m">' + esc(t || '') + '</p><button class="s" data-a="hm">Rudi</button></div>';
 }
 function edit(id) {
@@ -83,7 +83,7 @@ async function act(a, i) {
   if (a === 'liv') return edit(i);
   if (a === 'sv') { const r = await rpc('set_livery', { p_bus: editing, p_livery: curLv() }); if (r.err) return garageView(r.err); await loadGarage(); return garageView('Rangi zimehifadhiwa.') }
   if (a === 'rep') { const r = await rpc('repair_bus', { p_bus: i }); if (r.err) return garageView(r.err); profile = r.data; await loadGarage(); return garageView('Basi limerekebishwa.') }
-  if (a === 'buy') { const r = await rpc('buy_bus', { p_model: i }); if (r.err) return garageView(r.err); profile = r.data; await loadGarage(); return garageView('Umenunua basi jipya!') }
+  if (a === 'buy') { if (garage.some(b => b.model === i)) return garageView('Tayari unamiliki basi hili.'); const r = await rpc('buy_bus', { p_model: i }); if (r.err) return garageView(r.err); profile = r.data; await loadGarage(); return garageView('Umenunua basi jipya!') }
   if (a === 'kopa' || a === 'lipa') { const r = await rpc(a === 'kopa' ? 'take_loan' : 'repay_loan', { p_amount: Number(i) }); if (r.err) return loanView(r.err); profile = r.data; return loanView(a === 'kopa' ? 'Mkopo umetolewa.' : 'Malipo yamepokelewa.') }
   if (a === 'go2') {
     const b = garage.find(x => x.id === sel);
