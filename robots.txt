@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bus-simulator-world.vercel.app/sitemap.xml
