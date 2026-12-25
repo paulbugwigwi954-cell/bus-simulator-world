@@ -175,8 +175,8 @@ let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
 if(S.run&&!S.done){S.t+=dt;S.cd-=dt;S.sat=Math.min(100,S.sat+(MUSIC.on?.35:.15)*dt);S.shake=Math.max(0,S.shake-dt);S.wx+=((WET&&S.t>RT0&&S.t<RT0+110?1:0)-S.wx)*Math.min(1,dt*.4);
 const av0=Math.abs(S.v);HZ0.concat(TERR.hz).forEach(h=>{const ds=h.s-(S.s+BS.len/2-3);
-if(h.type=='bump'&&!h.warn&&ds>0&&ds<45&&S.v>12){h.warn=true;say('Matuta mbele: punguza mwendo!')}
-if(Math.abs(ds)<1.2&&!h.hit&&(h.type=='bump'||Math.abs(h.d-S.d)<1.9)){h.hit=true;
+if(h.type=='bump'&&!h.warn&&ds>0&&ds<45&&S.v>12&&Math.abs(S.d)<7){h.warn=true;say('Matuta mbele: punguza mwendo!')}
+if(Math.abs(ds)<1.2&&!h.hit&&(h.type=='bump'?Math.abs(S.d)<7:Math.abs(h.d-S.d)<1.9)){h.hit=true;
 if(av0>(h.type=='bump'?9:7)){S.dmg=Math.min(100,S.dmg+(h.type=='bump'?3:2)+av0*.2);S.shake=.5;thud();say(h.type=='bump'?'Tuta! Basi limeharibika kidogo.':'Shimo! Punguza mwendo.');sat(-3,'Abiria wanalalamika: barabara mbovu')}}
 if(Math.abs(ds)>8)h.hit=false});
 if(S.wait>0){if(Math.abs(S.v)<1.5){S.wait-=dt;if(S.wait<=0){const p=S.bp;p.cleared=true;if(p.bar)p.bar.visible=false;S.money-=RT.borderFee||0;let m='Mpaka umevukwa! Ada: '+fmt(RT.borderFee||0)+' '+RT.cur+'.';

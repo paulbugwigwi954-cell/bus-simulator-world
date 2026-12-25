@@ -55,7 +55,7 @@ const place = me => { const x = X.cx(me.s) + me.d, z = -me.s; me.g.position.set(
       if (n !== li.cyc) { li.cyc = n; li.peds.forEach(p => p.hit = false) }
       li.peds.forEach(p => { const f = clamp((ph - RED - p.k * .8) / WALK, 0, 1); p.x = -side * 9 + side * 18 * f; p.g.position.set(xc + p.x, li.y0, -(li.s + (p.k - 1) * .9)) });
       const front = P.s + P.len / 2, line = li.s - 6;
-      if (li.pf > -1e8 && li.pf < line && front >= line && ph >= RED && P.v > 2) ev.red = true;
+      if (li.pf > -1e8 && li.pf < line && front >= line && ph >= RED && P.v > 2 && Math.abs(P.d) < 6.3) ev.red = true;
       li.pf = front;
       if (cd <= 0 && Math.abs(P.v) > 1.5) li.peds.forEach(p => { const sp = li.s + (p.k - 1) * .9;
         if (!p.hit && Math.abs(p.x) < 6.8 && Math.abs(P.s - sp) < P.len / 2 + .3 && Math.abs(xc + p.x - (X.cx(P.s) + P.d)) < 1.7) { p.hit = true; ev.ped = true; cd = 1.5 } });
