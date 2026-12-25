@@ -1,4 +1,4 @@
-import { db } from './supabase.js';
+import { db, recovery, linkError } from './supabase.js';
 const G = window.GAME, BUSES = G.BUSES;
 const $ = s => document.querySelector(s), fmt = n => Math.round(n).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -14,7 +14,7 @@ const snap = () => { if (profile) LS.set('safari-cache', { name: profile.name, c
 const cm = document.createElement('div'); cm.id = 'cm';
 cm.style.cssText = 'position:fixed;inset:0;z-index:5;background:#0007;color:#fff;display:flex;align-items:flex-end;justify-content:center;padding:10px;font:14px system-ui,sans-serif';
 const st = document.createElement('style');
-st.textContent = '#cm .box{max-width:520px;width:100%;max-height:78vh;overflow:auto;background:#10161df2;border-radius:14px;padding:14px;box-sizing:border-box}#cm button,#cm select,#cm input{padding:9px 12px;border-radius:8px;border:0;font-size:14px}#cm button{background:#f5c518;font-weight:700;cursor:pointer}#cm button.s{background:#2b3642;color:#fff}#cm input,#cm select{background:#fff;color:#000;margin:3px 0;width:100%;box-sizing:border-box}#cm input[type=color]{width:60px;padding:0;height:34px}#cm .row{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#1b2530;border-radius:10px;padding:8px 10px;margin:6px 0}#cm h2{margin:0 0 6px;color:#f5c518}#cm .m{color:#ffb4a8;min-height:18px;margin:6px 0}#cm .bt{display:flex;gap:8px;flex-wrap:wrap}';
+st.textContent = '#cm .box{max-width:520px;width:100%;max-height:78vh;overflow:auto;background:#10161df2;border-radius:14px;padding:14px;box-sizing:border-box}#cm button,#cm select,#cm input{padding:9px 12px;border-radius:8px;border:0;font-size:14px}#cm button{background:#f5c518;font-weight:700;cursor:pointer}#cm button.s{background:#2b3642;color:#fff}#cm input,#cm select{background:#fff;color:#000;margin:3px 0;width:100%;box-sizing:border-box}#cm .pw{position:relative}#cm .pw input{padding-right:46px}#cm .pw button{position:absolute;right:2px;top:50%;transform:translateY(-50%);background:none;color:#333;padding:6px 10px;line-height:0}#cm input[type=color]{width:60px;padding:0;height:34px}#cm .row{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#1b2530;border-radius:10px;padding:8px 10px;margin:6px 0}#cm h2{margin:0 0 6px;color:#f5c518}#cm .m{color:#ffb4a8;min-height:18px;margin:6px 0}#cm .bt{display:flex;gap:8px;flex-wrap:wrap}';
 document.head.appendChild(st);
 
 function lvOf(b) { const m = BUSES[b.model], l = b.livery || {}; return { col: l.col || hx(m.col), c1: l.c1 || hx(m.stripes[0][0]), c2: l.c2 || hx(m.stripes[1][0]), brand: l.brand || m.brand } }
@@ -22,10 +22,25 @@ function busOf(b, l) { l = l || lvOf(b); const m = BUSES[b.model]; return Object
 function applySel() { const b = garage.find(x => x.id === sel); if (b) G.setBus(busOf(b)) }
 async function loadGarage() { const r = await db.from('garage').select('*').order('created_at'); garage = r.data || []; if (!garage.some(b => b.id === sel)) sel = garage.length ? garage[0].id : null; applySel() }
 
+const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+const eye = on => EYE + (on ? '<path d="M3 3l18 18"/>' : '') + '</svg>';
+const pwField = (id, ph, ac) => '<div class="pw"><input id="' + id + '" type="password" placeholder="' + ph + '" autocomplete="' + ac + '"><button type="button" data-a="eye" data-i="' + id + '" aria-label="Onyesha nenosiri">' + eye(false) + '</button></div>';
+function toggleEye(id) {
+  const f = $('#' + id), show = f.type === 'password', b = cm.querySelector('[data-a=eye][data-i=' + id + ']');
+  f.type = show ? 'text' : 'password'; b.innerHTML = eye(show); b.setAttribute('aria-label', show ? 'Ficha nenosiri' : 'Onyesha nenosiri');
+}
+function forgot(msg) {
+  cm.innerHTML = '<div class="box"><h2>Umesahau nenosiri?</h2><p>Andika barua pepe yako, tutakutumia link ya kuweka nenosiri jipya.</p><input id="em" type="email" placeholder="Barua pepe" autocomplete="email" value="' + esc(LS.get('safari-email') || '') + '"><p class="m">' + esc(msg || '') + '</p><div class="bt"><button data-a="sr">Tuma link</button><button class="s" data-a="bl">Rudi</button></div></div>';
+}
+function newPass(msg) {
+  cm.style.display = 'flex';
+  cm.innerHTML = '<div class="box"><h2>Nenosiri jipya</h2>' + pwField('pw', 'Nenosiri jipya (angalau 6)', 'new-password') + pwField('pw2', 'Rudia nenosiri', 'new-password') + '<p class="m">' + esc(msg || '') + '</p><button data-a="np">Hifadhi</button></div>';
+}
+let resetting = recovery;
 function login(err) {
   cm.style.display = 'flex';
   setTimeout(() => { const e = LS.get('safari-email'), f = $('#em'); if (e && f && !f.value) f.value = e }, 0);
-  cm.innerHTML = '<div class="box"><h2>Safari ya Mkoani</h2><p>Ingia ili kuhifadhi maendeleo, kununua mabasi na kupanda ngazi.</p><input id="em" type="email" placeholder="Barua pepe" autocomplete="email"><input id="pw" type="password" placeholder="Nenosiri (angalau 6)" autocomplete="current-password"><input id="nn" maxlength="20" placeholder="Jina la kuonyesha (unapojisajili)"><p class="m">' + esc(err || '') + '</p><div class="bt"><button data-a="li">Ingia</button><button data-a="su">Jisajili</button><button class="s" data-a="fd">Free drive (bila akaunti)</button></div></div>';
+  cm.innerHTML = '<div class="box"><h2>Safari ya Mkoani</h2><p>Ingia ili kuhifadhi maendeleo, kununua mabasi na kupanda ngazi.</p><input id="em" type="email" placeholder="Barua pepe" autocomplete="email">' + pwField('pw', 'Nenosiri (angalau 6)', 'current-password') + '<input id="nn" maxlength="20" placeholder="Jina la kuonyesha (unapojisajili)"><p class="m">' + esc(err || '') + '</p><div class="bt"><button data-a="li">Ingia</button><button data-a="su">Jisajili</button><button class="s" data-a="fd">Free drive (bila akaunti)</button><button class="s" data-a="fp">Umesahau nenosiri?</button></div></div>';
 }
 function home(t) {
   snap();
@@ -62,6 +77,23 @@ async function finish(r) {
 async function rpc(fn, args) { const r = await db.rpc(fn, args); if (r.error) return { err: tr(r.error.message) }; return { data: r.data } }
 
 async function act(a, i) {
+  if (a === 'eye') return toggleEye(i);
+  if (a === 'fp') { LS.set('safari-email', $('#em').value.trim()); return forgot() }
+  if (a === 'bl') return login();
+  if (a === 'sr') {
+    const email = $('#em').value.trim(); if (!email) return forgot('Andika barua pepe kwanza.');
+    LS.set('safari-email', email);
+    const r = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    return forgot(r.error ? r.error.message : 'Kama akaunti ipo, link imetumwa. Angalia barua pepe (na Spam).');
+  }
+  if (a === 'np') {
+    const p = $('#pw').value;
+    if (p.length < 6) return newPass('Nenosiri liwe na herufi 6 au zaidi.');
+    if (p !== $('#pw2').value) return newPass('Manenosiri hayafanani.');
+    const r = await db.auth.updateUser({ password: p });
+    if (r.error) return newPass(r.error.message);
+    resetting = false; return boot();
+  }
   if (a === 'li' || a === 'su') {
     const email = $('#em').value.trim(), password = $('#pw').value, name = $('#nn').value.trim();
     if (name) try { localStorage.setItem('nm', name) } catch (e) {}
@@ -113,6 +145,8 @@ async function boot() {
   splash('Inapakia...');
   let ses = null, netErr = false;
   try { ses = (await timeout(db.auth.getSession(), 8000)).data.session } catch (e) { netErr = true }
+  if (!ses && linkError) return login('Link imeisha muda au imeshatumika. Omba nyingine.');
+  if (ses && resetting) return newPass();
   if (!ses) { if ((netErr || !navigator.onLine) && LS.get('safari-cache')) return offlineHome(); return login(!navigator.onLine ? 'Hakuna mtandao. Unaweza kucheza Free drive.' : ''); }
   let nm = ''; try { nm = localStorage.getItem('nm') || '' } catch (e) {}
   let r; try { r = await timeout(rpc('ensure_profile', { p_name: nm || ses.user.email.split('@')[0] }), 10000) } catch (e) { r = { err: 'network' } }
