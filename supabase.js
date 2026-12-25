@@ -1,6 +1,10 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
+// Soma link ya barua pepe kabla Supabase haijaifuta kwenye URL
+const h = new URLSearchParams(location.hash.slice(1));
+export const recovery = h.get("type") === "recovery";
+export const linkError = h.get("error_code");
 const ok = !SUPABASE_URL.includes("YOUR-PROJECT");
 const db = ok ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 export { db };
